@@ -23,5 +23,12 @@
 		"infra-validate": "npm run validate -w @joshnice/blog-infra"
 	},
 	"author": "joshnice",
-	"license": "ISC"
+	"license": "ISC",
+	"overrides": {
+		"@babel/runtime": "^7.29.17",
+		"broadcast-channel": "^5.3.0",
+		"dompurify": "^3.5.1",
+		"glob": "^14.0.7",
+		"minimatch": "^11.0.10"
+	}
 }
