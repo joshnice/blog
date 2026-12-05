@@ -13,13 +13,24 @@ const app = new Hono<{ Bindings: Bindings }>();
 app.use(cors());
 
 app.use(async (ctx, next) => {
-    const rateLimit = await allowRequestRateLimit(ctx);
+    try {
+        const rateLimit = await allowRequestRateLimit(ctx);
 
-    if (!rateLimit) {
-        return ctx.text("Rate limit hit", 429);
+        if (!rateLimit) {
+            return ctx.text("Rate limit hit", 429);
+        }
+    } catch (error) {
+        // Don't let a Redis/Upstash outage take the whole API down.
+        console.error(`Rate limit check failed for ${ctx.req.path}`, error);
     }
 
     await next();
+});
+
+app.onError((error, ctx) => {
+    console.error(`Unhandled error for ${ctx.req.method} ${ctx.req.path}`, error);
+
+    return ctx.text("Internal Server Error", 500);
 });
 
 app.route("/health-check", HealthCheckRoute);
