@@ -7,11 +7,14 @@
 		"frontend",
 		"common/*",
 		"infra",
-		"api"
+		"api",
+		"e2e"
 	],
 	"scripts": {
 		"build": "npm run build -ws --if-present",
 		"test": "npm run test -ws --if-present",
+		"test:e2e": "npm run test:e2e -w @joshnice/blog-e2e",
+		"test:e2e:live": "npm run test:e2e:live -w @joshnice/blog-e2e",
 		"dev": "npm run dev -w frontend @joshnice/blog-frontend",
 		"deploy": "npm run deploy -w @joshnice/blog-api",
 		"infra-deploy": "npm run deploy -w @joshnice/blog-infra",
