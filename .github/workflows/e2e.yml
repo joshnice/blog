@@ -5,6 +5,10 @@ on:
     workflows: ["Front-end", "API"]
     types: [completed]
     branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "e2e/**"
   workflow_dispatch:
     inputs:
       base_url:
@@ -27,6 +31,7 @@ jobs:
     timeout-minutes: 20
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main')
     env:
