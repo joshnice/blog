@@ -70,7 +70,7 @@ export const NavigationBarComponent = ({ pages: initialPages }: NavigationBarPro
             </div>
 
             <div className="flex sm:hidden justify-end flex-grow mr-3">
-                <button onClick={handleMenuClicked}>
+                <button onClick={handleMenuClicked} aria-label={isMenuSelected ? "Close menu" : "Open menu"}>
                     <MenuIcon size={20} toggled={isMenuSelected} />
                 </button>
             </div>

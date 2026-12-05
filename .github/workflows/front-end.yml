@@ -38,3 +38,6 @@ jobs:
 
             - name: Sync S3 bucket 
               run: aws s3 sync ./frontend/dist/ s3://joshliamnice.co.uk --delete
+
+            - name: Invalidate CloudFront cache
+              run: aws cloudfront create-invalidation --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/*"

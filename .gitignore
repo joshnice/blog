@@ -11,3 +11,6 @@ yarn.lock
 pnpm-lock.yaml
 bun.lockb
 .terraform
+# Playwright
+playwright-report
+test-results
