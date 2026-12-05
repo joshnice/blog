@@ -3,6 +3,7 @@ import { urlToBucketAndKey } from "@joshnice/helpers";
 import { Bindings } from "./types";
 import { ProjectsDb } from "@joshnice/types";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createS3Client } from "./s3";
 
 export const ProjectRoute = new Hono<{ Bindings: Bindings }>();
@@ -30,13 +31,15 @@ ProjectRoute.get("/:id", async(ctx) => {
 
     const { AWS_S3_ACCESS_KEY, AWS_S3_SECRET_ACCESS_KEY, AWS_S3_REGION } = ctx.env;
     const s3Client = createS3Client(AWS_S3_ACCESS_KEY, AWS_S3_SECRET_ACCESS_KEY, AWS_S3_REGION)
-    const response = await s3Client.send(command);
 
-    if (response?.Body == null) {
-        return ctx.text(`cdn response can came back as null`, 400);    
+    const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 60 });
+    const response = await fetch(signedUrl);
+
+    if (!response.ok) {
+        return ctx.text(`Failed to fetch project content from S3: ${response.status}`, 502);
     }
 
-    const projectContent = await response.Body.transformToString();
+    const projectContent = await response.text();
 
     return ctx.json(JSON.parse(projectContent));
 });

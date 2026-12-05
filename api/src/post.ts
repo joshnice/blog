@@ -13,9 +13,11 @@ PostRoute.get("/:id", async (ctx) => {
     const id = ctx.req.param("id");
     
     const sql = `
-        SELECT posts.id, posts.title, posts.post_url, posts.thumbnail_url, posts.date, users.first_name, users.last_name  
+        SELECT posts.id, posts.title, posts.post_url, posts.thumbnail_url, posts.date,
+               COALESCE(users.first_name, '') AS first_name,
+               COALESCE(users.last_name, '') AS last_name
         FROM posts
-        INNER JOIN users ON users.id = posts.author_id
+        LEFT JOIN users ON users.id = posts.author_id
         WHERE posts.id = ?
     `;
 
@@ -23,6 +25,10 @@ PostRoute.get("/:id", async (ctx) => {
 
     if (result == null) {
         return ctx.status(500);
+    }
+
+    if (result.post_url == null) {
+        return ctx.text("Post content URL is missing", 500);
     }
 
     const { bucketName: postContentBucketName, key: postContentBucketKey } = urlToBucketAndKey(result.post_url)
@@ -36,13 +42,14 @@ PostRoute.get("/:id", async (ctx) => {
         "Key": postContentBucketKey,   
     });
 
-    const response = await s3Client.send(command);
+    const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 60 });
+    const response = await fetch(signedUrl);
 
-    if (response?.Body == null) {
-        return ctx.status(500);
+    if (!response.ok) {
+        return ctx.text(`Failed to fetch post content from S3: ${response.status}`, 502);
     }
 
-    const responseBody = await response.Body.transformToString();
+    const responseBody = await response.text();
 
     const typedPostContent = postContentJsonToTyped(responseBody);
 
