@@ -1,0 +1,3 @@
+# Copy to api/.dev.vars for local development. Never commit the real file.
+HERMES_API_KEY=local-hermes-key
+TABLE_VIEW_KEY=local-view-key

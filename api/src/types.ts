@@ -8,5 +8,8 @@ export type Bindings = {
     RATE_LIMIT_POST: RateLimit;
     RATE_LIMIT_PROJECTS: RateLimit;
     RATE_LIMIT_PROJECT: RateLimit;
+    HERMES_API_KEY: string;
+    TABLE_VIEW_KEY: string;
+    PUBLIC_WEB_URL: string;
 }
   

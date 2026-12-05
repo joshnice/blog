@@ -22,7 +22,11 @@ jobs:
             AWS_S3_ACCESS_KEY
             AWS_S3_SECRET_ACCESS_KEY
             AWS_S3_REGION
+            HERMES_API_KEY
+            TABLE_VIEW_KEY
         env:
           AWS_S3_ACCESS_KEY: ${{ secrets.AWS_S3_ACCESS_KEY }}
           AWS_S3_SECRET_ACCESS_KEY: ${{ secrets.AWS_S3_SECRET_ACCESS_KEY }}
           AWS_S3_REGION: ${{ secrets.AWS_S3_REGION }}
+          HERMES_API_KEY: ${{ secrets.HERMES_API_KEY }}
+          TABLE_VIEW_KEY: ${{ secrets.TABLE_VIEW_KEY }}

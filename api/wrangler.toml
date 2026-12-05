@@ -49,3 +49,9 @@ namespace_id = "1005"
   [ratelimits.simple]
   limit = 5
   period = 60
+
+[vars]
+PUBLIC_WEB_URL = "https://www.joshliamnice.co.uk"
+
+[triggers]
+crons = ["0 4 * * *"]

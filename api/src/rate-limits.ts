@@ -2,13 +2,25 @@ import { Bindings } from "./types";
 import { Context } from "hono";
 
 export async function allowRequestRateLimit(ctx: Context<{ Bindings: Bindings }>) {
-    const ip = ctx.req.raw.headers.get("CF-Connecting-IP");
+    const path = ctx.req.path;
 
-    if (ip == null) {
-        return false;
+    // Table routes are protected by high-entropy API keys, so they are not
+    // rate limited. They must also skip the limiter: otherwise they would fall
+    // through to the health-check bucket and block legitimate agent calls.
+    if (path === "/tables" || path.startsWith("/tables/")) {
+        return true;
     }
 
-    const limiter = getRateLimiter(ctx.req.path, ctx);
+    const ip = ctx.req.raw.headers.get("CF-Connecting-IP");
+
+    // Cloudflare always sets CF-Connecting-IP in production. Locally (wrangler
+    // dev) it is absent, and bucketing every local request under one key would
+    // make development unusable, so skip the limiter in that case.
+    if (ip == null) {
+        return true;
+    }
+
+    const limiter = getRateLimiter(path, ctx);
 
     const { success } = await limiter.limit({ key: ip });
 
