@@ -1,76 +1,33 @@
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis/cloudflare";
 import { Bindings } from "./types";
 import { Context } from "hono";
 
-const rateLimitPrefix = "@upstash/ratelimit";
-
-const createHealthCheckLimit = (env: Bindings) => new Ratelimit({
-    redis: Redis.fromEnv(env),
-    limiter: Ratelimit.slidingWindow(1, "10 s"),
-    analytics: true,
-    prefix: `${rateLimitPrefix}-healthCheck`,
-});
-
-const createGetBlogPostsLimit = (env: Bindings) => new Ratelimit({
-    redis: Redis.fromEnv(env),
-    limiter: Ratelimit.slidingWindow(10, "60 s"),
-    analytics: true,
-    prefix: `${rateLimitPrefix}-getBlogPosts`,
-});
-
-const createGetBlogPostLimit = (env: Bindings) => new Ratelimit({
-    redis: Redis.fromEnv(env),
-    limiter: Ratelimit.slidingWindow(20, "60 s"),
-    analytics: true,
-    prefix: `${rateLimitPrefix}-getBlogPost`,
-});
-
-const createGetProjectsLimit = (env: Bindings) => new Ratelimit({
-    redis: Redis.fromEnv(env),
-    limiter: Ratelimit.slidingWindow(10, "60s"),
-    analytics: true,
-    prefix: `${rateLimitPrefix}-getProjects`
-});
-
-const createGetProjectLimit = (env: Bindings) => new Ratelimit({
-    redis: Redis.fromEnv(env),
-    limiter: Ratelimit.slidingWindow(5, "60s"),
-    analytics: true,
-    prefix: `${rateLimitPrefix}-getProject`
-});
-
-
 export async function allowRequestRateLimit(ctx: Context<{ Bindings: Bindings }>) {
-    const url = ctx.req.path;
     const ip = ctx.req.raw.headers.get("CF-Connecting-IP");
 
     if (ip == null) {
         return false;
     }
 
+    const limiter = getRateLimiter(ctx.req.path, ctx);
 
-    const check = getRateLimitCheck(url, ctx);
-
-    const {success} = await check.limit(ip);
+    const { success } = await limiter.limit({ key: ip });
 
     return success;
 }
 
-
-function getRateLimitCheck(url: string, ctx: Context<{ Bindings: Bindings }>) {
+function getRateLimiter(url: string, ctx: Context<{ Bindings: Bindings }>): RateLimit {
     switch (true) {
         case url === "/health-check":
-            return createHealthCheckLimit(ctx.env);
-        case url ==="/projects":
-            return createGetProjectsLimit(ctx.env);
+            return ctx.env.RATE_LIMIT_HEALTH;
+        case url === "/projects":
+            return ctx.env.RATE_LIMIT_PROJECTS;
         case url.includes("project"):
-            return createGetProjectLimit(ctx.env);
+            return ctx.env.RATE_LIMIT_PROJECT;
         case url.includes("posts"):
-            return createGetBlogPostsLimit(ctx.env);
+            return ctx.env.RATE_LIMIT_POSTS;
         case url.includes("post"):
-            return createGetBlogPostLimit(ctx.env);
+            return ctx.env.RATE_LIMIT_POST;
         default:
-            return createHealthCheckLimit(ctx.env);
+            return ctx.env.RATE_LIMIT_HEALTH;
     }
 }

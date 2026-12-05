@@ -8,7 +8,7 @@ My personal blog and website hosted at [www.joshliamnice.co.uk](https://www.josh
 React, Tailwind
 
 ### API 
-Cloudflare workers, Upstash
+Cloudflare Workers, D1, Rate Limiting
 
 ### CDN
 S3

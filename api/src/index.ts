@@ -20,7 +20,7 @@ app.use(async (ctx, next) => {
             return ctx.text("Rate limit hit", 429);
         }
     } catch (error) {
-        // Don't let a Redis/Upstash outage take the whole API down.
+        // Don't let a rate limiter failure take the whole API down.
         console.error(`Rate limit check failed for ${ctx.req.path}`, error);
     }
 

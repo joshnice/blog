@@ -3,7 +3,10 @@ export type Bindings = {
     AWS_S3_ACCESS_KEY: string;
     AWS_S3_SECRET_ACCESS_KEY: string;
     AWS_S3_REGION: string;
-    UPSTASH_REDIS_REST_URL: string;
-    UPSTASH_REDIS_REST_TOKEN: string;
+    RATE_LIMIT_HEALTH: RateLimit;
+    RATE_LIMIT_POSTS: RateLimit;
+    RATE_LIMIT_POST: RateLimit;
+    RATE_LIMIT_PROJECTS: RateLimit;
+    RATE_LIMIT_PROJECT: RateLimit;
 }
   

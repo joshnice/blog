@@ -9,3 +9,43 @@ database_id = "94960008-fed4-4f00-baa1-39a2c53e26a3"
 
 [observability]
 enabled = true
+
+[[ratelimits]]
+name = "RATE_LIMIT_HEALTH"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 1
+  period = 10
+
+[[ratelimits]]
+name = "RATE_LIMIT_POSTS"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[ratelimits]]
+name = "RATE_LIMIT_POST"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[[ratelimits]]
+name = "RATE_LIMIT_PROJECTS"
+namespace_id = "1004"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[ratelimits]]
+name = "RATE_LIMIT_PROJECT"
+namespace_id = "1005"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
