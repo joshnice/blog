@@ -33,12 +33,12 @@ jobs:
       E2E_BASE_URL: ${{ inputs.base_url || 'https://www.joshliamnice.co.uk' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
