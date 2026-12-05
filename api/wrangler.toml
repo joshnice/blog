@@ -6,3 +6,6 @@ main = "src/index.ts"
 binding = "DB"
 database_name = "joshliamnice"
 database_id = "94960008-fed4-4f00-baa1-39a2c53e26a3"
+
+[observability]
+enabled = true
