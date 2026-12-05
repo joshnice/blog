@@ -1,7 +1,7 @@
 import { FormEvent, Fragment, ReactNode, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getTable, TableApiError } from "../api/api-functions";
-import { clearStoredTableKey, getStoredTableKey, storeTableKey } from "../api/table-key";
+import { clearLinkToken, clearStoredTableKey, getLinkToken, getStoredTableKey, storeTableKey } from "../api/table-key";
 import { LoadingBarComponent } from "../components/loading-bar";
 import { PageContainer } from "../components/page-container";
 import { AgentTable } from "../constants-and-types/table-types";
@@ -19,6 +19,7 @@ const NUMERIC_PATTERN = /^[-+]?[$€£]?\s?\d[\d,]*(\.\d+)?\s?%?$/;
 export const TablePage = () => {
     const { slug } = useParams<{ slug: string }>();
     const [viewKey, setViewKey] = useState<string | null>(() => getStoredTableKey());
+    const [linkToken, setLinkToken] = useState<string | null>(() => getLinkToken());
     const [keyInput, setKeyInput] = useState("");
     const [keyError, setKeyError] = useState<string | null>(null);
     const [table, setTable] = useState<AgentTable | null>(null);
@@ -27,16 +28,23 @@ export const TablePage = () => {
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
-        if (viewKey == null || slug == null) {
+        if (slug == null) {
             return;
         }
 
+        const credential = linkToken ?? viewKey;
+
+        if (credential == null) {
+            return;
+        }
+
+        const usingLinkToken = linkToken != null;
         let cancelled = false;
 
         setTable(null);
         setError(null);
 
-        getTable(slug, viewKey)
+        getTable(slug, credential)
             .then(result => {
                 if (!cancelled) {
                     setTable(result);
@@ -49,6 +57,13 @@ export const TablePage = () => {
 
                 if (caught instanceof TableApiError) {
                     if (caught.status === 401) {
+                        if (usingLinkToken) {
+                            clearLinkToken();
+                            setLinkToken(null);
+                            setKeyError("This link is no longer valid. Enter the view key to view the table.");
+                            return;
+                        }
+
                         clearStoredTableKey();
                         setViewKey(null);
                         setKeyError("That key wasn't accepted. Check it and try again.");
@@ -75,7 +90,7 @@ export const TablePage = () => {
         return () => {
             cancelled = true;
         };
-    }, [slug, viewKey, reloadToken]);
+    }, [slug, linkToken, viewKey, reloadToken]);
 
     useEffect(() => {
         if (!copied) {
@@ -99,13 +114,17 @@ export const TablePage = () => {
 
         setKeyError(null);
         setKeyInput("");
+        clearLinkToken();
+        setLinkToken(null);
         storeTableKey(key);
         setViewKey(key);
     };
 
     const handleForgetKey = () => {
         clearStoredTableKey();
+        clearLinkToken();
         setViewKey(null);
+        setLinkToken(null);
         setTable(null);
         setError(null);
         setKeyError(null);
@@ -126,7 +145,7 @@ export const TablePage = () => {
         );
     }
 
-    if (viewKey == null) {
+    if (viewKey == null && linkToken == null) {
         return (
             <KeyGate
                 value={keyInput}

@@ -175,23 +175,24 @@ Status `201`:
 ```json
 {
   "slug": "server-costs-nov-2026-a1b2",
-  "url": "https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2",
+  "url": "https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2#token=<signed-token>",
   "expiresAt": "2026-12-12T16:30:00.000Z"
 }
 ```
 
-Use the returned `url` **exactly as given**. Do not build the URL yourself, and
-do not share a URL unless the status was `201`.
+Use the returned `url` **exactly as given**. The `#token=` fragment is what lets
+the page open without asking for a key — do not remove it, reorder it, or build
+the URL yourself. Do not share a URL unless the status was `201`.
 
 In Discord, send a short sentence plus the link. Do not repeat the whole table
 as text:
 
 ```text
-Done — server costs for Nov 2026: https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2
+Done — server costs for Nov 2026: https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2#token=<signed-token>
 ```
 
-The page requires the user's view key, so the data is not public just because
-the link was posted.
+The token is scoped to that one table and expires with it. Anyone who has the
+link can read that table, so only post it in channels where that is acceptable.
 
 ## Errors and retries
 
@@ -223,12 +224,15 @@ table may or may not have been created. Duplicate tables expire automatically.
    update, create a new table and make the title indicate it (e.g.
    "Server costs — Nov 2026 (updated)").
 2. **No GET requests.** Your key only permits `POST /tables`.
-3. **No fabricated links.** Only use the `url` from a successful response.
+3. **No fabricated links.** Only use the `url` from a successful response, and
+   keep its `#token=` fragment intact.
 4. **Keep titles short and specific.** The slug is generated for you.
 5. **Split large results.** More than 500 rows or 1 MB: summarise, or create
    several tables and share each link.
-6. **Do not include secrets** (API keys, tokens, passwords) in titles or cells.
-   Table data is stored on the blog's server for 7 days.
+6. **Do not include secrets** (API keys, passwords) in titles or cells. The
+   returned link contains a table-scoped token: treat the link as sensitive and
+   don't post it somewhere the table's contents shouldn't be readable. Table
+   data is stored on the blog's server for 7 days.
 7. **One table per result.** Don't create duplicate tables unless you are
    intentionally retrying a failed request.
 8. **Report failures honestly.** If the API call fails, tell the user rather

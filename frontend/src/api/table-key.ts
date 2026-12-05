@@ -23,3 +23,18 @@ export function clearStoredTableKey(): void {
         // Nothing to clear.
     }
 }
+
+export function getLinkToken(): string | null {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const token = params.get("token")?.trim();
+
+    return token != null && token.length > 0 ? token : null;
+}
+
+export function clearLinkToken(): void {
+    if (window.location.hash.length === 0) {
+        return;
+    }
+
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+}

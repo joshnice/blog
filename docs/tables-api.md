@@ -21,15 +21,35 @@ or `null`; the API normalises them (`null` → `""`).
 
 ## Authentication
 
-All routes require `Authorization: Bearer <key>`.
+Writes and reads use Bearer tokens:
 
-| Key               | Secret name       | Allowed routes       |
-| ----------------- | ----------------- | -------------------- |
-| Agent key         | `HERMES_API_KEY`  | `POST /tables`       |
-| View key          | `TABLE_VIEW_KEY`  | `GET /tables/:slug`  |
+| Key               | Secret name       | Allowed routes                     |
+| ----------------- | ----------------- | ---------------------------------- |
+| Agent key         | `HERMES_API_KEY`  | `POST /tables`                     |
+| View key          | `TABLE_VIEW_KEY`  | `GET /tables/:slug` (bare links)   |
+| Link token        | issued by `POST`  | `GET /tables/:slug` (one table)    |
 
-The view key cannot create, and the agent key cannot read. Missing or wrong keys
-return `401 { "error": "Unauthorized" }`. Both are compared in constant time.
+The view key cannot create, and the agent key cannot read. Missing or wrong
+credentials return `401 { "error": "Unauthorized" }`.
+
+### Link tokens
+
+`POST /tables` returns a URL whose fragment contains a signed token:
+
+```
+https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2#token=<signed-token>
+```
+
+The frontend sends that token as the Bearer credential. It is an HMAC of the
+slug and the table's expiry, signed with `TABLE_VIEW_KEY`, so:
+
+- it only unlocks the table it was issued for;
+- it stops working when the table expires;
+- it can be revoked by rotating `TABLE_VIEW_KEY` (all outstanding links stop
+  working);
+- being in the fragment, it is never sent to CloudFront/S3 or server logs.
+
+A bare `/tables/:slug` link still works with the view key.
 
 Table routes are not rate limited; the keys are 256-bit random values, so
 guessing is not a realistic attack. (The rest of the blog API keeps its existing
@@ -71,12 +91,13 @@ caught rather than silently blanked.
 ```json
 {
   "slug": "server-costs-nov-2026-a1b2",
-  "url": "https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2",
+  "url": "https://www.joshliamnice.co.uk/tables/server-costs-nov-2026-a1b2#token=<signed-token>",
   "expiresAt": "2026-12-12T16:30:00.000Z"
 }
 ```
 
-The `url` is what Hermes should post into Discord.
+The `url` is what Hermes should post into Discord. The `#token=` fragment is
+what makes the link open without asking for the view key.
 
 **Errors**
 
@@ -95,7 +116,7 @@ retry.
 
 ```http
 GET /tables/server-costs-nov-2026-a1b2
-Authorization: Bearer <TABLE_VIEW_KEY>
+Authorization: Bearer <TABLE_VIEW_KEY or link token>
 ```
 
 **200 response**
@@ -114,7 +135,7 @@ Authorization: Bearer <TABLE_VIEW_KEY>
 | Status | Meaning                                    |
 | ------ | ------------------------------------------ |
 | 200    | Table found                                |
-| 401    | Missing/invalid view key                   |
+| 401    | Missing/invalid view key or link token     |
 | 404    | Unknown slug                               |
 | 410    | Table existed but has expired              |
 
@@ -123,6 +144,7 @@ Responses are sent with `Cache-Control: no-store` and must not be cached.
 ## Expiry and cleanup
 
 - `expires_at` is set once at creation; clients cannot override the 7 days.
+- Link tokens are bound to the table's slug and expiry, so they cannot outlive it.
 - Reads refuse expired rows (`410`) before cleanup runs.
 - A daily Worker cron (`0 4 * * *`) deletes expired rows.
 
@@ -155,6 +177,7 @@ Allowed local origins: `http://localhost:5173`, `http://localhost:4173`,
 ## Frontend contract (next phase)
 
 - Routes: `/tables/:slug` (no index page for now).
+- A `#token=` link opens directly; a bare link asks for the view key.
 - View key is entered once, stored in `localStorage`, sent as a Bearer token.
 - API base URL comes from `VITE_API_URL`, falling back to the production Worker.
 - Mobile (< `sm`): render stacked cards; desktop: a real table with sticky header.

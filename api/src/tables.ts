@@ -34,12 +34,15 @@ type StoredTable = {
 export const TablesRoute = new Hono<{ Bindings: Bindings }>();
 
 TablesRoute.use("*", async (ctx, next) => {
-    const expectedKey = ctx.req.method === "GET"
-        ? ctx.env.TABLE_VIEW_KEY
-        : ctx.env.HERMES_API_KEY;
+    if (ctx.req.method === "GET" || ctx.req.method === "HEAD" || ctx.req.method === "OPTIONS") {
+        await next();
+        return;
+    }
+
+    const expectedKey = ctx.env.HERMES_API_KEY;
 
     if (expectedKey == null || expectedKey.length === 0) {
-        console.error("Table API key is not configured");
+        console.error("Table API agent key is not configured");
         return ctx.json({ error: "Table API is not configured" }, 500);
     }
 
@@ -53,6 +56,13 @@ TablesRoute.use("*", async (ctx, next) => {
 });
 
 TablesRoute.post("/", async (ctx) => {
+    const viewKey = ctx.env.TABLE_VIEW_KEY;
+
+    if (viewKey == null || viewKey.length === 0) {
+        console.error("Table API view key is not configured");
+        return ctx.json({ error: "Table API is not configured" }, 500);
+    }
+
     const contentLength = Number(ctx.req.header("Content-Length") ?? "0");
 
     if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
@@ -104,7 +114,8 @@ TablesRoute.post("/", async (ctx) => {
                 .run();
 
             const webUrl = (ctx.env.PUBLIC_WEB_URL || "https://www.joshliamnice.co.uk").replace(/\/+$/, "");
-            const url = `${webUrl}/tables/${slug}`;
+            const token = await createLinkToken(slug, expiresAt, viewKey);
+            const url = `${webUrl}/tables/${slug}#token=${token}`;
 
             return ctx.json({ slug, url, expiresAt }, 201, {
                 "Location": url,
@@ -122,6 +133,29 @@ TablesRoute.post("/", async (ctx) => {
 
 TablesRoute.get("/:slug", async (ctx) => {
     const slug = ctx.req.param("slug");
+    const viewKey = ctx.env.TABLE_VIEW_KEY;
+
+    if (viewKey == null || viewKey.length === 0) {
+        console.error("Table API view key is not configured");
+        return ctx.json({ error: "Table API is not configured" }, 500);
+    }
+
+    const providedKey = parseBearerToken(ctx.req.header("Authorization"));
+    let linkTokenExpiry: number | null = null;
+    let authorised = false;
+
+    if (providedKey != null) {
+        if (await secureEquals(providedKey, viewKey)) {
+            authorised = true;
+        } else {
+            linkTokenExpiry = await verifyLinkToken(providedKey, slug, viewKey);
+            authorised = linkTokenExpiry != null;
+        }
+    }
+
+    if (!authorised) {
+        return ctx.json({ error: "Unauthorized" }, 401, { "Cache-Control": "no-store" });
+    }
 
     const row = await ctx.env.DB.prepare(
         `select slug, title, columns, rows, created_at, expires_at
@@ -133,6 +167,10 @@ TablesRoute.get("/:slug", async (ctx) => {
 
     if (row == null) {
         return ctx.json({ error: "Table not found" }, 404, { "Cache-Control": "no-store" });
+    }
+
+    if (linkTokenExpiry != null && Date.parse(row.expires_at) !== linkTokenExpiry) {
+        return ctx.json({ error: "Unauthorized" }, 401, { "Cache-Control": "no-store" });
     }
 
     const expiresAt = Date.parse(row.expires_at);
@@ -389,6 +427,57 @@ async function secureEquals(provided: string, expected: string): Promise<boolean
     }
 
     return difference === 0;
+}
+
+async function createLinkToken(slug: string, expiresAt: string, secret: string): Promise<string> {
+    const expiresAtMs = Date.parse(expiresAt);
+
+    if (!Number.isFinite(expiresAtMs)) {
+        throw new Error("Cannot create a link token with an invalid expiry");
+    }
+
+    const signature = await signLink(`${slug}.${expiresAtMs}`, secret);
+
+    return `${expiresAtMs}.${signature}`;
+}
+
+async function verifyLinkToken(token: string, slug: string, secret: string): Promise<number | null> {
+    const separator = token.indexOf(".");
+
+    if (separator <= 0) {
+        return null;
+    }
+
+    const expiresAtText = token.slice(0, separator);
+    const signature = token.slice(separator + 1).toLowerCase();
+
+    if (!/^\d+$/.test(expiresAtText) || !/^[0-9a-f]{64}$/.test(signature)) {
+        return null;
+    }
+
+    const expiresAtMs = Number(expiresAtText);
+
+    if (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0) {
+        return null;
+    }
+
+    const expectedSignature = await signLink(`${slug}.${expiresAtMs}`, secret);
+
+    return await secureEquals(expectedSignature, signature) ? expiresAtMs : null;
+}
+
+async function signLink(message: string, secret: string): Promise<string> {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+    );
+    const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
+
+    return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
