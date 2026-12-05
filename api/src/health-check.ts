@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { Bindings } from "./types";
-import { VERSION } from "./index";
+import { VERSION } from "./version";
 
 export const HealthCheckRoute = new Hono<{ Bindings: Bindings }>;
 
