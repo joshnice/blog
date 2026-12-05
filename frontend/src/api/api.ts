@@ -1,5 +1,5 @@
 // Remote
-export const apiUrl = "https://api-blog.joshliamnice.workers.dev";
+const productionApiUrl = "https://api-blog.joshliamnice.workers.dev";
 
-// Local
-// export const apiUrl = "http://localhost:3001"
+// Set VITE_API_URL to point the frontend at a local or preview API.
+export const apiUrl = import.meta.env.VITE_API_URL?.trim() || productionApiUrl;

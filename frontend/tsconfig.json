@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES6",
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
-    "module": "ES6",
+    "module": "ESNext",
     "skipLibCheck": true,
 
     /* Bundler mode */

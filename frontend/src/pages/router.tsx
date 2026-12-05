@@ -11,6 +11,7 @@ import { ProjectPage } from "./project";
 import { ProjectsPage } from "./projects";
 import { ExperiencePage } from "./experience";
 import { TestPage } from "./test";
+import { TablePage } from "./table";
 
 export const RouterComponent = () => {
 
@@ -25,6 +26,7 @@ export const RouterComponent = () => {
                     <Route path={projectsPage.path} element={<ProjectsPage />} />
                     <Route path={`${projectsPage.path}/:id`} element={<ProjectPage />}  />
                     <Route path={`${blogPage.path}/:id`} element={<BlogPostPage />} />     
+                    <Route path="/tables/:slug" element={<TablePage />} />
                     <Route path={experiencePage.path} element={<ExperiencePage />} />
                     <Route path={menuPage.path} element={<MenuPage />} />             
                     <Route path={testPage.path} element={<TestPage />} />          
