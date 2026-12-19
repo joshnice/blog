@@ -2,17 +2,23 @@ import { Post, PostContent } from "@joshnice/types";
 import { useQuery } from "react-query";
 import { useParams } from "react-router-dom"
 import { getPost } from "../api/api-functions";
-import { Fragment } from "react";
-import { useCallback } from "react";
+import { Fragment, useEffect, useCallback } from "react";
 import { BlogImageComponent } from "../components/blog-image";
 import { Header, Text } from "../components/page-text";
 import { LoadingBarComponent } from "../components/loading-bar";
 import { PageContainer } from "../components/page-container";
 import { BlogCodeComponent } from "../components/blog-code";
 import { BlogVideoComponent } from "../components/blog-video";
+import { trackBlogPostRead } from "../sentry-tracking";
 
 export const BlogPostPage = () => {
     const { id } = useParams();
+
+    useEffect(() => {
+        if (id != null) {
+            trackBlogPostRead(id);
+        }
+    }, [id]);
 
     if (id == null) {
         throw new Error("Id for requested blog is invalid");

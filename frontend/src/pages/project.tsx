@@ -1,7 +1,7 @@
 import {  useNavigate, useParams } from "react-router-dom";
 import { PageContainer } from "../components/page-container";
 import { Header, Link, SubHeader, Text } from "../components/page-text";
-import { PropsWithChildren, useContext, useMemo } from "react";
+import { PropsWithChildren, useContext, useEffect, useMemo } from "react";
 import { Technology } from "../constants-and-types/projects-types-and-constants";
 import { ImLink } from "react-icons/im";
 import { SiGithub } from "react-icons/si";
@@ -10,10 +10,17 @@ import { PreviousPageContext } from "../context/page-context";
 import { useQuery } from "react-query";
 import { getProject } from "../api/api-functions";
 import { LoadingBarComponent } from "../components/loading-bar";
+import { trackProjectView } from "../sentry-tracking";
 
 
 export const ProjectPage = () => {
     const params = useParams();
+
+    useEffect(() => {
+        if (params.id != null) {
+            trackProjectView(params.id);
+        }
+    }, [params.id]);
 
     const { data: project, isLoading } = useQuery(["project", params.id], () => getProject(params.id));
 
