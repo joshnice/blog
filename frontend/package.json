@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@sentry/react": "^8.55.2",
-    "@sentry/vite-plugin": "^11.23.0",
+    "@sentry/react": "^11.28.0",
+    "@sentry/vite-plugin": "^11.28.0",
     "hamburger-react": "^2.5.2",
     "highlight.run": "^7.6.0",
     "react": "^18.3.1",
